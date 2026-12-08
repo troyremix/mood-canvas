@@ -4,6 +4,106 @@ window.MoodCanvas = window.MoodCanvas || {};
 (function (MC) {
   const { hashString, createRNG, hexToRgb, rgbToHex } = MC.Noise;
 
+  // 12 Curated Cinema Color Palettes (all ACES-graded, restrained & filmic)
+  const PALETTES = [
+    {
+      id: 'midnight_tide',
+      name: '幽蓝潮汐',
+      desc: '深海青 · 暮蓝',
+      bg: '#02060b', bg2: '#071521',
+      colors: ['#1ba8b8', '#2c6f9e', '#4c5f96', '#6fa6b8'],
+      accent: '#1ba8b8',
+    },
+    {
+      id: 'nordic_jade',
+      name: '北境翡翠',
+      desc: '冰青 · 极光绿',
+      bg: '#02090b', bg2: '#071b20',
+      colors: ['#1f9d88', '#257f9e', '#3c568a', '#6eb8a8'],
+      accent: '#1f9d88',
+    },
+    {
+      id: 'dusk_amber',
+      name: '暮色琥珀',
+      desc: '焦糖暖金 · 玫瑰灰',
+      bg: '#090608', bg2: '#1a1016',
+      colors: ['#c47647', '#ab5a6b', '#5d4775', '#4c8694'],
+      accent: '#c47647',
+    },
+    {
+      id: 'obsidian_gold',
+      name: '黑金流沙',
+      desc: '曜石黑 · 鎏金',
+      bg: '#070604', bg2: '#17130c',
+      colors: ['#c79a4b', '#8f6d3d', '#d9be82', '#524739'],
+      accent: '#c79a4b',
+    },
+    {
+      id: 'wisteria_moon',
+      name: '紫藤月影',
+      desc: '暮紫 · 银蓝',
+      bg: '#06040c', bg2: '#130e24',
+      colors: ['#7d68b8', '#a678a8', '#46588c', '#98a4c4'],
+      accent: '#7d68b8',
+    },
+    {
+      id: 'kyoto_sakura',
+      name: '夜樱微醺',
+      desc: '烟粉 · 暗靛',
+      bg: '#0a0508', bg2: '#1c0f17',
+      colors: ['#c47c8e', '#8c5672', '#d4a3a8', '#4b4a6e'],
+      accent: '#c47c8e',
+    },
+    {
+      id: 'celadon_smoke',
+      name: '松烟青瓷',
+      desc: '青瓷 · 烟灰',
+      bg: '#060809', bg2: '#0f1617',
+      colors: ['#4b8279', '#8a9991', '#9e8863', '#395e5c'],
+      accent: '#4b8279',
+    },
+    {
+      id: 'glacier_silver',
+      name: '冰川银白',
+      desc: '月霜 · 冰蓝',
+      bg: '#04070b', bg2: '#0d1722',
+      colors: ['#7ea9c2', '#b6ccd9', '#446885', '#d4e4ed'],
+      accent: '#7ea9c2',
+    },
+    {
+      id: 'obsidian_ember',
+      name: '暗烬绯红',
+      desc: '绯红 · 焦铜',
+      bg: '#090406', bg2: '#1a0a10',
+      colors: ['#b83d4f', '#c26d3a', '#6c427a', '#8c324a'],
+      accent: '#b83d4f',
+    },
+    {
+      id: 'rainy_slate',
+      name: '雾蓝雨夜',
+      desc: '石板蓝 · 银雾',
+      bg: '#03070d', bg2: '#0a1624',
+      colors: ['#2b7b96', '#4a6b94', '#7590ab', '#2e5978'],
+      accent: '#2b7b96',
+    },
+    {
+      id: 'emerald_moss',
+      name: '深林苔藓',
+      desc: '森绿 · 萤光草',
+      bg: '#030906', bg2: '#0a1c12',
+      colors: ['#388f64', '#669c5c', '#225c54', '#9bb878'],
+      accent: '#388f64',
+    },
+    {
+      id: 'tokyo_indigo',
+      name: '霓虹暗靛',
+      desc: '深靛 · 暗紫青',
+      bg: '#040510', bg2: '#0d1029',
+      colors: ['#3b6de0', '#9948b8', '#249bb8', '#c45c8c'],
+      accent: '#3b6de0',
+    },
+  ];
+
   // Carefully graded, low-saturation filmic palettes (ACES-friendly, never neon)
   const ARCHETYPES = [
     {
@@ -32,8 +132,8 @@ window.MoodCanvas = window.MoodCanvas || {};
     },
     {
       id: 'rainy_melancholy',
-      keywords: ['雨', '哭', '难过', '悲伤', '孤单', '想念', '遗憾', '阴天', '冷', '眼泪', '叹气', '失落', '窗', '怀旧', 'rain', 'sad', 'lonely', 'miss', 'blue', 'melancholy'],
-      recommendedStyle: 'mist',
+      keywords: ['雨', '哭', '难过', '悲伤', '孤单', '想念', '遗憾', '阴天', '冷', '眼泪', '叹气', '失落', '窗', '怀旧', '水', '池', '泉', 'rain', 'sad', 'lonely', 'miss', 'blue', 'water'],
+      recommendedStyle: 'water',
       moodLabel: '微凉 · 雾蓝',
       palette: {
         bg: '#03070d',
@@ -104,8 +204,8 @@ window.MoodCanvas = window.MoodCanvas || {};
     },
     {
       id: 'deep_ember',
-      keywords: ['烦', '焦虑', '累', '压力', '崩溃', '生气', '愤怒', '加班', '熬夜', '赶工', '火', '燃', '冲', '狂', '闪电', '风暴', '吵', '乱', 'stressed', 'angry', 'tired', 'anxious', 'fire', 'storm'],
-      recommendedStyle: 'biolum',
+      keywords: ['烦', '焦虑', '累', '压力', '崩溃', '生气', '愤怒', '加班', '熬夜', '赶工', '火', '燃', '冲', '狂', '闪电', '风暴', '吵', '乱', '星尘', '余烬', 'stressed', 'angry', 'tired', 'anxious', 'fire', 'storm', 'ember'],
+      recommendedStyle: 'ember',
       moodLabel: '炽暗 · 涌动',
       palette: {
         bg: '#090406',
@@ -150,6 +250,30 @@ window.MoodCanvas = window.MoodCanvas || {};
         '柔和的空气透视与低频声景相融，适合在忙碌间隙放空片刻。',
       ],
     },
+    {
+      id: 'prism_dream',
+      keywords: ['琉璃', '虹', '彩虹', '水晶', '玻璃', '宝石', '浪漫', '梦幻', '樱花', '紫', '星河', '奇迹', '魔法', 'prism', 'opal', 'crystal', 'magic', 'sakura', 'violet'],
+      recommendedStyle: 'prism',
+      moodLabel: '瑰丽 · 琉璃',
+      palette: {
+        bg: '#06040c',
+        bg2: '#130e24',
+        colors: ['#7d68b8', '#a678a8', '#46588c', '#98a4c4'],
+        accent: '#7d68b8',
+      },
+      params: { energy: 0.52, turbulence: 0.48, flowSpeed: 0.5, density: 0.8, glow: 0.84, warmth: 0.52 },
+      music: { scale: 'lydian', rootFreq: 246.94, tempo: 0.46, brightness: 0.68, rain: 0.05 },
+      titles: ['琉璃虹影', '曜石生彩', '夜樱棱镜', '紫藤微光', '液态梦境'],
+      poems: [
+        '光线在暗色琉璃表面悄然折射，把心事折成一抹克制的虹彩。',
+        '像握住一块微微发光的黑曜石，转动之间便看见整片温柔光谱。',
+        '所有的浪漫都不必声张，只在流转的边缘泛起细碎微光。',
+      ],
+      insights: [
+        '薄膜干涉虹彩叠加暗夜曜石基底，划过之处呈现液态水晶般的色散光泽。',
+        '低饱和紫藤与银蓝交织，保留奇幻感却不显浮夸。',
+      ],
+    },
   ];
 
   const PRESETS = [
@@ -158,20 +282,20 @@ window.MoodCanvas = window.MoodCanvas || {};
       text: '独自走在深夜静谧的月光梦境里，每走过一步，暗夜荧光便泛起克制而温柔的幽蓝微光。',
     },
     {
-      label: '🌧️ 雨夜听歌',
-      text: '窗外下着细雨，戴上耳机听老歌，有点微凉但心里很安静，忽然想起很久以前的夏天。',
+      label: '💎 琉璃虹彩',
+      text: '像在暗夜里凝望一块会流动的黑曜石水晶，指尖轻触就折射出温柔的紫藤琉璃虹彩。',
     },
     {
-      label: '🍵 松烟丝绒',
-      text: '一个人在山间煮茶看雾，远山与云岚像青瓷丝绸一样慢慢散开，什么都不想，只想安静呼吸。',
+      label: '💧 墨影水波',
+      text: '窗外下着细雨，池面泛起一圈圈清澈的月光水波，微凉却让人瞬间安静下来。',
     },
     {
-      label: '🌅 暮色落日',
+      label: '🌅 暮色丝绸',
       text: '傍晚的海风吹过来，落日把天空染成温柔的琥珀与玫瑰灰，心情轻盈得像在慢镜头里。',
     },
     {
-      label: '🔥 熬夜暗烬',
-      text: '脑子里一百个念头在打架，焦虑又上头，好想把所有的压力一股脑释放出去！',
+      label: '✨ 星尘余烬',
+      text: '熬夜的思绪像万千细碎的星尘余烬，在暗夜涡旋里翻涌燃烧，最终慢慢归于辽阔与平静！',
     },
     {
       label: '🌿 极光雾境',
@@ -294,7 +418,7 @@ window.MoodCanvas = window.MoodCanvas || {};
   "poem": "一句20-36字的原创中文诗意题词，克制、细腻、有画面感",
   "insight": "一句25-45字的策展点评",
   "moodLabel": "两个2字中文情绪词，用 · 连接，例如 静谧 · 幽蓝",
-  "recommendedStyle": "biolum 或 silk 或 mist 三选一（暗夜微光/强烈情绪选biolum，丝绸/禅意/落日/温暖选silk，雨雾/极光/治愈/空灵选mist）",
+  "recommendedStyle": "biolum / silk / mist / prism / water / ember 六选一",
   "palette": {
     "bg": "#极深电影暗底Hex(亮度极低，如#02060b)",
     "bg2": "#深色微亮副底Hex(如#071521)",
@@ -326,7 +450,7 @@ window.MoodCanvas = window.MoodCanvas || {};
   }
 
   function sanitizeBlueprint(raw, fallback, sourceLabel) {
-    const validStyle = ['biolum', 'silk', 'mist'].includes(raw.recommendedStyle)
+    const validStyle = ['biolum', 'silk', 'mist', 'prism', 'water', 'ember'].includes(raw.recommendedStyle)
       ? raw.recommendedStyle
       : fallback.recommendedStyle;
     const validScale = ['pentatonic', 'lydian', 'dorian', 'minor9', 'major7'].includes(raw?.music?.scale)
@@ -438,6 +562,7 @@ window.MoodCanvas = window.MoodCanvas || {};
   }
 
   MC.MoodEngine = {
+    PALETTES,
     PRESETS,
     getInitialBlueprint,
     analyzeMood,

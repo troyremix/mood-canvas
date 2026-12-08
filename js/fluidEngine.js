@@ -256,10 +256,13 @@ window.MoodCanvas = window.MoodCanvas || {};
     }
   `;
 
-  // Cinema-grade Multi-Material ACES Filmic Display Shader:
+  // Cinema-grade 6-Material ACES Filmic Display Shader:
   // Mode 0 (biolum): Deep obsidian water + curling bioluminescence + suspended glowing micro-plankton sparkles
   // Mode 1 (silk)  : Apple-style 3D sculpted liquid satin / metallic silk folds with iridescent Fresnel sheen
   // Mode 2 (mist)  : Towering vertical Aurora Borealis light curtains bent by live fluid motion + subtle starfield
+  // Mode 3 (prism) : Molten obsidian opal / thin-film iridescent liquid glass with subtle chromatic dispersion
+  // Mode 4 (water) : Sacred moonlit pool with refracted underwater caustic light webs & glassy ripples
+  // Mode 5 (ember) : Drifting cosmic stardust & glowing gossamer filaments carried by live fluid vortices
   const DISPLAY_FRAG = `
     precision highp float;
     varying vec2 vUv;
@@ -277,7 +280,7 @@ window.MoodCanvas = window.MoodCanvas || {};
     uniform vec3 uSecondaryCol;
     uniform vec3 uSpecularTint;
     uniform float uTime;
-    uniform float uMode;       // 0 = biolum, 1 = silk, 2 = mist
+    uniform float uMode;       // 0=biolum, 1=silk, 2=mist, 3=prism, 4=water, 5=ember
     uniform float uBloomStrength;
     uniform float uSpecularStrength;
     uniform vec2 uPointer;
@@ -321,6 +324,26 @@ window.MoodCanvas = window.MoodCanvas || {};
       return v;
     }
 
+    // Restrained thin-film spectral iridescence cosine palette
+    vec3 thinFilm(float t) {
+      return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+    }
+
+    // Underwater refracted caustic network
+    float causticPattern(vec2 uv, float t) {
+      vec2 p = uv;
+      float c = 0.0;
+      float amp = 0.55;
+      for (int i = 0; i < 3; i++) {
+        vec2 q = p + vec2(sin(p.y * 1.4 + t * 0.55), cos(p.x * 1.3 - t * 0.48)) * 0.65;
+        float w = abs(sin(q.x * 2.1 + cos(q.y * 2.3 + t * 0.35)));
+        c += pow(1.0 - w, 4.0) * amp;
+        p = p * 1.62 + vec2(3.7, 5.1);
+        amp *= 0.52;
+      }
+      return c;
+    }
+
     void main () {
       vec2 centered = vUv - vec2(0.5, 0.48);
       centered.x *= uAspect * 0.72;
@@ -351,13 +374,12 @@ window.MoodCanvas = window.MoodCanvas || {};
 
       if (uMode < 0.5) {
         // ============================================================
-        // MODE 0: 暗夜流光 (Bioluminescent Dark Water + Shimmering Plankton Dust)
+        // MODE 0: 暗夜流光 (Bioluminescent Dark Water + Shimmering Plankton)
         // ============================================================
         vec3 normal = normalize(vec3((hL - hR) * 5.0, (hB - hT) * 5.0, 0.3));
         vec3 lightDir = normalize(vec3(0.4, 0.7, 0.65));
         float spec = pow(max(dot(normal, normalize(lightDir + vec3(0.0, 0.0, 1.0))), 0.0), 28.0);
 
-        // Micro-bioluminescent plankton sparkles ignited ONLY inside the fluid wake!
         vec2 sparkGrid = (vUv - vel * 0.00018) * vec2(uAspect * 95.0, 95.0);
         vec2 cell = floor(sparkGrid);
         vec2 f = fract(sparkGrid) - 0.5;
@@ -368,7 +390,6 @@ window.MoodCanvas = window.MoodCanvas || {};
         float wakeMask = smoothstep(0.03, 0.28, hC) + pGlow * 0.45;
         float spark = smoothstep(0.14, 0.0, dist) * step(0.68, rnd) * twinkle * wakeMask;
 
-        // Crisp glowing wake edges + deep velvety center
         float edgeGlow = length(vec2(hR - hL, hT - hB)) * 4.5;
         vec3 bioCol = c * 0.78 + uPrimaryCol * edgeGlow * 0.55 + uSpecularTint * (spec * 0.35 * smoothstep(0.02, 0.25, hC));
         vec3 plankton = mix(uSpecularTint, vec3(0.92, 1.0, 1.0), 0.65) * spark * 1.45;
@@ -377,14 +398,12 @@ window.MoodCanvas = window.MoodCanvas || {};
 
       } else if (uMode < 1.5) {
         // ============================================================
-        // MODE 1: 液态丝绸 (Apple Pro 3D Sculpted Satin / Metallic Silk Folds)
+        // MODE 1: 液态丝绸 (Apple Pro 3D Sculpted Satin / Metallic Silk)
         // ============================================================
-        // Combine live fluid field with slow silky wave topography so the entire canvas is tactile 3D satin
         vec2 warpUv = vUv * vec2(uAspect * 1.6, 1.6) - vel * 0.00055;
         float baseFold = fbm(warpUv + vec2(uTime * 0.045, -uTime * 0.032));
         float fold2 = fbm(warpUv * 1.9 + vec2(baseFold * 1.6, uTime * 0.03));
 
-        // Perturb surface height with both living silk folds AND user fluid strokes
         float eps = 0.008;
         float fR = fbm((vUv + vec2(eps, 0.0)) * vec2(uAspect * 1.6, 1.6) - vel * 0.00055 + vec2(uTime * 0.045, -uTime * 0.032));
         float fT = fbm((vUv + vec2(0.0, eps)) * vec2(uAspect * 1.6, 1.6) - vel * 0.00055 + vec2(uTime * 0.045, -uTime * 0.032));
@@ -394,7 +413,6 @@ window.MoodCanvas = window.MoodCanvas || {};
         vec3 N = normalize(vec3(-sx, -sy, 0.55));
         vec3 V = vec3(0.0, 0.0, 1.0);
 
-        // Two-point Apple studio lighting (warm silver key + cool indigo rim)
         vec3 L1 = normalize(vec3(0.55, 0.72, 0.52));
         vec3 L2 = normalize(vec3(-0.68, -0.32, 0.58));
         float diff1 = max(dot(N, L1), 0.0);
@@ -403,26 +421,22 @@ window.MoodCanvas = window.MoodCanvas || {};
         float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 18.0);
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.6);
 
-        // Satin ridge contour sheen (creates unmistakable liquid-silk folds!)
         float ridge = smoothstep(0.32, 0.68, sin((baseFold * 2.4 + fold2 * 1.6 + hC * 2.2) * 5.2) * 0.5 + 0.5);
 
         vec3 satinBase = mix(uBgDark, uPrimaryCol * 0.52, ridge * 0.65 + diff1 * 0.35);
         satinBase = mix(satinBase, uSecondaryCol * 0.65, smoothstep(0.35, 0.85, fold2) * 0.55);
-        // Blend user fluid ribbons seamlessly into the sculpted satin surface
         satinBase += c * (0.62 + 0.65 * diff1);
 
         vec3 sheen = mix(uSpecularTint, vec3(0.95, 0.97, 1.0), 0.45) * (spec1 * 0.68 + spec2 * 0.24 + fresnel * 0.28);
         hdr = satinBase * (0.72 + 0.45 * diff1 + 0.22 * diff2) + sheen + bloom * 0.16;
 
-      } else {
+      } else if (uMode < 2.5) {
         // ============================================================
-        // MODE 2: 极光雾境 (Vertical Shimmering Aurora Curtains + Starry Horizon)
+        // MODE 2: 极光雾境 (Vertical Shimmering Aurora Curtains + Starfield)
         // ============================================================
-        // Deep arctic night gradient with soft horizon atmosphere
         float horizon = smoothstep(0.95, 0.05, vUv.y);
         vec3 sky = mix(uBgDark * 0.7, uBgMid * 1.15, pow(horizon, 1.8));
 
-        // Crisp subtle high-altitude starfield
         vec2 starCell = floor(vUv * vec2(uAspect * 110.0, 110.0));
         vec2 starF = fract(vUv * vec2(uAspect * 110.0, 110.0)) - 0.5;
         float sRnd = hash12(starCell);
@@ -430,28 +444,121 @@ window.MoodCanvas = window.MoodCanvas || {};
         float star = smoothstep(0.11, 0.0, length(starF)) * step(0.965, sRnd) * sTwinkle * smoothstep(0.18, 0.65, vUv.y);
         sky += vec3(0.82, 0.9, 1.0) * star * 0.65;
 
-        // Towering vertical aurora drapery bent organically by live fluid velocity & dye
         float fluidBend = vel.x * 0.0012 + (hC * 0.35);
         float xCoord = vUv.x * uAspect * 2.2 + fluidBend;
         float curtain1 = fbm(vec2(xCoord * 1.8 + uTime * 0.07, vUv.y * 0.45 - uTime * 0.04));
         float curtain2 = fbm(vec2(xCoord * 3.6 - uTime * 0.09, vUv.y * 0.35 - uTime * 0.06));
         float verticalRays = pow(smoothstep(0.28, 0.78, curtain1 * 0.62 + curtain2 * 0.48), 1.6);
 
-        // Vertical fade (bright graceful lower aurora skirt fading softly toward zenith)
         float bandCenter = 0.46 + 0.12 * sin(vUv.x * 4.5 + uTime * 0.25 + fluidBend * 2.0);
         float bandMask = exp(-pow((vUv.y - bandCenter) * 3.1, 2.0));
         float rayStreaks = 0.65 + 0.35 * sin(xCoord * 28.0 + curtain2 * 6.0 + uTime * 0.6);
 
-        // Color transition along vertical height (emerald/cyan skirt -> violet/blue upper rays)
         vec3 auroraTint = mix(uPrimaryCol, uSecondaryCol, smoothstep(0.25, 0.78, vUv.y));
         vec3 auroraCurtain = auroraTint * verticalRays * bandMask * rayStreaks * 0.85;
 
-        // Vertically stretch user fluid mist so swipes pull & ignite real aurora curtains!
         vec3 cUp1 = texture2D(uDye, clamp(vUv - vec2(0.0, 0.035), 0.0, 1.0)).rgb;
         vec3 cUp2 = texture2D(uDye, clamp(vUv - vec2(0.0, 0.075), 0.0, 1.0)).rgb;
         vec3 stretchedFluid = (c * 0.45 + cUp1 * 0.35 + cUp2 * 0.25) * rayStreaks;
 
         hdr = sky + auroraCurtain + stretchedFluid * 0.75 + bloom * (uBloomStrength * 0.85) + auroraTint * pGlow * 0.06;
+
+      } else if (uMode < 3.5) {
+        // ============================================================
+        // MODE 3: 琉璃虹彩 (Molten Obsidian Opal & Thin-Film Liquid Crystal)
+        // ============================================================
+        vec2 gradH = vec2(hR - hL, hT - hB);
+        float slope = length(gradH);
+        vec3 N = normalize(vec3(-gradH.x * 16.0, -gradH.y * 16.0, 0.36));
+        vec3 V = vec3(0.0, 0.0, 1.0);
+        float ndotv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 2.2);
+
+        // Subtle chromatic dispersion along fluid gradient
+        vec2 dispOff = gradH * 0.045;
+        float rCh = texture2D(uDye, clamp(vUv + dispOff, 0.0, 1.0)).r;
+        float gCh = c.g;
+        float bCh = texture2D(uDye, clamp(vUv - dispOff, 0.0, 1.0)).b;
+        vec3 dispersed = vec3(rCh, gCh, bCh);
+
+        // Thin-film interference rainbow sheen modulated by mood palette (restrained & glassy!)
+        float filmPhase = hC * 1.85 + (1.0 - ndotv) * 1.45 + uTime * 0.06;
+        vec3 irid = mix(thinFilm(filmPhase), mix(uPrimaryCol, uSecondaryCol, 0.5), 0.38);
+        float activeGlass = smoothstep(0.015, 0.22, hC + slope * 1.8);
+
+        // Crisp liquid-glass studio highlights
+        vec3 L1 = normalize(vec3(0.45, 0.8, 0.55));
+        vec3 L2 = normalize(vec3(-0.7, 0.2, 0.6));
+        float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 64.0);
+        float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 32.0);
+
+        vec3 glassBody = mix(uBgDark * 0.9, dispersed * 0.52, activeGlass);
+        vec3 prismFilm = irid * (fresnel * 0.82 + slope * 3.2) * activeGlass;
+        vec3 wetSpec = vec3(0.95, 0.98, 1.0) * (spec1 * 0.95 + spec2 * 0.35) * activeGlass;
+
+        hdr = glassBody + prismFilm * 0.72 + wetSpec + bloom * 0.22 + irid * pGlow * 0.05;
+
+      } else if (uMode < 4.5) {
+        // ============================================================
+        // MODE 4: 墨影水波 (Moonlit Zen Mirror-Pool & Underwater Caustics)
+        // ============================================================
+        // Refracted underwater caustic web gently warped by live fluid velocity
+        vec2 poolUv = vUv * vec2(uAspect * 3.4, 3.4) - vel * 0.00075;
+        float caust1 = causticPattern(poolUv, uTime * 0.65);
+        float caust2 = causticPattern(poolUv * 1.35 + vec2(2.4, -1.9), -uTime * 0.5);
+        float causticWeb = (caust1 * 0.65 + caust2 * 0.45);
+
+        // Subtle ambient water illumination amplified richly where fluid ripples pass
+        float rippleEnergy = smoothstep(0.01, 0.32, hC) + clamp(length(vel) * 0.008, 0.0, 0.85) + pGlow * 0.5;
+        vec3 deepPool = mix(uBgDark, uBgMid * 0.85, bgRad * 0.7);
+        vec3 causticTint = mix(uPrimaryCol, mix(uSpecularTint, vec3(0.92, 0.97, 1.0), 0.35), 0.42);
+
+        // Crisp glassy water-surface concentric specular reflections
+        vec3 N = normalize(vec3((hL - hR) * 14.0, (hB - hT) * 14.0, 0.32));
+        vec3 L = normalize(vec3(0.35, 0.78, 0.62));
+        float moonSpec = pow(max(dot(N, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 52.0);
+
+        vec3 ambientCaustic = causticTint * causticWeb * (0.14 + rippleEnergy * 0.58);
+        vec3 fluidTint = c * 0.38;
+        vec3 waterGlint = vec3(0.92, 0.97, 1.0) * moonSpec * (0.55 + rippleEnergy * 0.6);
+
+        hdr = deepPool + ambientCaustic + fluidTint + waterGlint + bloom * 0.24;
+
+      } else {
+        // ============================================================
+        // MODE 5: 星尘余烬 (Swirling Cosmic Stardust & Gossamer Filaments)
+        // ============================================================
+        // Deep velvet cosmos with delicate background stars
+        vec3 cosmos = uBgDark * 0.95 + bg * 0.18;
+
+        // 3 parallax layers of fine drifting stardust advected smoothly by fluid velocity!
+        vec3 dustAccum = vec3(0.0);
+        for (int layer = 0; layer < 3; layer++) {
+          float fl = float(layer);
+          float scale = 55.0 + fl * 48.0;
+          vec2 drift = vec2(uTime * (0.012 + fl * 0.007), -uTime * (0.018 + fl * 0.009));
+          vec2 advUv = vUv - vel * (0.00028 + fl * 0.00014) + drift;
+          vec2 g = advUv * vec2(uAspect * scale, scale);
+          vec2 id = floor(g);
+          vec2 f = fract(g) - 0.5;
+          float r = hash12(id + fl * 71.3);
+          vec2 off = vec2(hash12(id + 19.1 + fl), hash12(id + 83.4 + fl)) - 0.5;
+          float d = length(f - off * 0.68);
+          float tw = 0.4 + 0.6 * sin(uTime * (2.0 + r * 5.0) + r * 60.0);
+          float threshold = 0.84 + fl * 0.03;
+          float dotMask = smoothstep(0.16 - fl * 0.02, 0.0, d) * step(threshold, r) * tw;
+
+          // Brighter warm/cool embers inside active fluid eddies, faint starlight outside
+          float wake = 0.16 + smoothstep(0.015, 0.26, hC) * 1.45 + pGlow * 0.6;
+          vec3 emberCol = mix(uPrimaryCol, mix(uSecondaryCol, vec3(1.0, 0.96, 0.9), 0.55), fract(r * 7.3));
+          dustAccum += emberCol * dotMask * wake * (0.9 - fl * 0.18);
+        }
+
+        // Delicate high-contrast gossamer nebula ridge lines along fluid shear
+        float shear = length(vec2(hR - hL, hT - hB)) * 6.5;
+        vec3 filaments = mix(uPrimaryCol, uSecondaryCol, smoothstep(0.0, 0.5, hC)) * pow(clamp(shear, 0.0, 1.4), 1.35) * 0.65;
+
+        hdr = cosmos + c * 0.42 + filaments + dustAccum + bloom * (uBloomStrength * 0.85) + uPrimaryCol * pGlow * 0.045;
       }
 
       // Subtle atmospheric edge vignette
@@ -944,37 +1051,49 @@ window.MoodCanvas = window.MoodCanvas || {};
       const colC = this.getPaletteColor(2.4, 0.48);
 
       if (this.style === 'silk') {
-        // Sculptural diagonal liquid-satin ribbons
         this.splat(0.24, 0.34, 520, 240, colA, 2.2);
         this.splat(0.74, 0.66, -520, -220, colB, 2.2);
         this.splat(0.50, 0.50, 260, -340, colC, 1.9);
       } else if (this.style === 'mist') {
-        // Soft rising aurora mist plumes from the lower horizon
         this.splat(0.32, 0.24, 60, 420, colA, 2.5);
         this.splat(0.54, 0.20, -40, 460, colB, 2.6);
         this.splat(0.72, 0.26, -70, 390, colC, 2.3);
+      } else if (this.style === 'prism') {
+        // Intersecting opposing obsidian-opal fluid arcs
+        this.splat(0.32, 0.62, 460, -280, colA, 2.1);
+        this.splat(0.68, 0.38, -460, 280, colB, 2.1);
+        this.splat(0.52, 0.52, 180, 360, colC, 1.8);
+      } else if (this.style === 'water') {
+        // Two gentle concentric zen water ripples
+        this.activeRings.push({
+          x: 0.44, y: 0.52, radius: 0.015, maxRadius: 0.26,
+          speed: 0.24, width: 0.00055, alpha: 0.72, spinDir: 1, color: colA,
+        });
+        this.activeRings.push({
+          x: 0.64, y: 0.46, radius: 0.03, maxRadius: 0.22,
+          speed: 0.22, width: 0.00055, alpha: 0.62, spinDir: -1, color: colB,
+        });
+      } else if (this.style === 'ember') {
+        // Swirling stardust vortex + gossamer arc
+        this.splat(0.36, 0.42, 420, 260, colA, 1.7);
+        this.splat(0.64, 0.58, -420, -240, colB, 1.7);
+        this.splat(0.50, 0.50, -220, 340, colC, 1.5);
       } else {
         // Biolum: serene midnight ring bloom + subtle swirling wake
         this.splat(0.38, 0.48, 320, 140, colA, 1.6);
         this.splat(0.64, 0.50, -280, 160, colB, 1.7);
         this.activeRings.push({
-          x: 0.54,
-          y: 0.50,
-          radius: 0.018,
-          maxRadius: 0.23,
-          speed: 0.28,
-          width: 0.00075,
-          alpha: 0.7,
-          spinDir: 1,
-          color: colA,
+          x: 0.54, y: 0.50, radius: 0.018, maxRadius: 0.23,
+          speed: 0.28, width: 0.00075, alpha: 0.7, spinDir: 1, color: colA,
         });
       }
     }
 
     setBlueprint(blueprint, styleOverride) {
       this.blueprint = blueprint;
+      const validStyles = ['biolum', 'silk', 'mist', 'prism', 'water', 'ember'];
       const target = styleOverride || blueprint.recommendedStyle || 'biolum';
-      this.style = ['biolum', 'silk', 'mist'].includes(target) ? target : 'biolum';
+      this.style = validStyles.includes(target) ? target : 'biolum';
       this.pointer.colorPhase = (blueprint.seed % 100) * 0.07;
 
       this.clearSimulation();
@@ -982,9 +1101,19 @@ window.MoodCanvas = window.MoodCanvas || {};
     }
 
     setStyle(style) {
-      const valid = ['biolum', 'silk', 'mist'].includes(style) ? style : 'biolum';
+      const validStyles = ['biolum', 'silk', 'mist', 'prism', 'water', 'ember'];
+      const valid = validStyles.includes(style) ? style : 'biolum';
       if (this.style === valid) return;
       this.style = valid;
+      this.clearSimulation();
+      this.seedOpeningFlow();
+    }
+
+    setPalette(palette) {
+      this.blueprint = {
+        ...this.blueprint,
+        palette: { ...palette },
+      };
       this.clearSimulation();
       this.seedOpeningFlow();
     }
@@ -993,41 +1122,38 @@ window.MoodCanvas = window.MoodCanvas || {};
       const energy = this.blueprint.params.energy || 0.45;
       if (this.style === 'silk') {
         return {
-          modeId: 1.0,
-          curl: 8 + energy * 8,
-          velDissipation: 0.62,
-          dyeDissipation: 0.14,
-          buoyancy: [0.0, 0.5],
-          bloomStrength: 0.2,
-          specularStrength: 1.5,
-          splatForce: 3200,
-          dyeIntensity: 0.3,
+          modeId: 1.0, curl: 8 + energy * 8, velDissipation: 0.62, dyeDissipation: 0.14,
+          buoyancy: [0.0, 0.5], bloomStrength: 0.2, specularStrength: 1.5, splatForce: 3200, dyeIntensity: 0.3,
         };
       }
       if (this.style === 'mist') {
         return {
-          modeId: 2.0,
-          curl: 18 + energy * 14,
-          velDissipation: 0.38,
-          dyeDissipation: 0.52,
-          buoyancy: [3.0, 26.0],
-          bloomStrength: 0.36,
-          specularStrength: 0.4,
-          splatForce: 2600,
-          dyeIntensity: 0.26,
+          modeId: 2.0, curl: 18 + energy * 14, velDissipation: 0.38, dyeDissipation: 0.52,
+          buoyancy: [3.0, 26.0], bloomStrength: 0.36, specularStrength: 0.4, splatForce: 2600, dyeIntensity: 0.26,
         };
       }
-      // Default: 'biolum' — Deep Obsidian Water + Shimmering Bioluminescent Plankton
+      if (this.style === 'prism') {
+        return {
+          modeId: 3.0, curl: 22 + energy * 16, velDissipation: 0.45, dyeDissipation: 0.28,
+          buoyancy: [0.0, 1.0], bloomStrength: 0.26, specularStrength: 1.4, splatForce: 3600, dyeIntensity: 0.36,
+        };
+      }
+      if (this.style === 'water') {
+        return {
+          modeId: 4.0, curl: 12 + energy * 10, velDissipation: 0.42, dyeDissipation: 0.62,
+          buoyancy: [0.0, 0.0], bloomStrength: 0.24, specularStrength: 1.2, splatForce: 3400, dyeIntensity: 0.32,
+        };
+      }
+      if (this.style === 'ember') {
+        return {
+          modeId: 5.0, curl: 36 + energy * 24, velDissipation: 0.46, dyeDissipation: 0.45,
+          buoyancy: [2.0, 14.0], bloomStrength: 0.34, specularStrength: 0.85, splatForce: 4200, dyeIntensity: 0.34,
+        };
+      }
+      // Default: 'biolum'
       return {
-        modeId: 0.0,
-        curl: 30 + energy * 22,
-        velDissipation: 0.48,
-        dyeDissipation: 0.68,
-        buoyancy: [0.0, 1.5],
-        bloomStrength: 0.32,
-        specularStrength: 1.0,
-        splatForce: 4200,
-        dyeIntensity: 0.38,
+        modeId: 0.0, curl: 30 + energy * 22, velDissipation: 0.48, dyeDissipation: 0.68,
+        buoyancy: [0.0, 1.5], bloomStrength: 0.32, specularStrength: 1.0, splatForce: 4200, dyeIntensity: 0.38,
       };
     }
 

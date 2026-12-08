@@ -6,14 +6,19 @@ window.MoodCanvas = window.MoodCanvas || {};
     biolum: '暗夜流光',
     silk: '液态丝绸',
     mist: '极光雾境',
+    prism: '琉璃虹彩',
+    water: '墨影水波',
+    ember: '星尘余烬',
     pandora: '暗夜流光',
     nebula: '暗夜流光',
     ink: '液态丝绸',
     aurora: '极光雾境',
   };
 
+  const VALID_STYLES = ['biolum', 'silk', 'mist', 'prism', 'water', 'ember'];
+
   function normalizeStyle(style) {
-    if (style === 'biolum' || style === 'silk' || style === 'mist') return style;
+    if (VALID_STYLES.includes(style)) return style;
     if (style === 'ink') return 'silk';
     if (style === 'aurora') return 'mist';
     return 'biolum';
@@ -51,6 +56,10 @@ window.MoodCanvas = window.MoodCanvas || {};
   const autoStyleCheck = document.getElementById('autoStyleCheck');
   const generateBtn = document.getElementById('generateBtn');
 
+  const paletteWidget = document.getElementById('paletteWidget');
+  const paletteToggleBtn = document.getElementById('paletteToggleBtn');
+  const palettePopover = document.getElementById('palettePopover');
+  const paletteGrid = document.getElementById('paletteGrid');
   const audioToggleBtn = document.getElementById('audioToggleBtn');
   const saveGalleryBtn = document.getElementById('saveGalleryBtn');
   const exportBtn = document.getElementById('exportBtn');
@@ -323,10 +332,58 @@ window.MoodCanvas = window.MoodCanvas || {};
     el.setAttribute('aria-hidden', 'true');
   }
 
+  function renderPaletteGrid() {
+    paletteGrid.innerHTML = '';
+    const activeAccent = currentBlueprint.palette.colors[0];
+    MC.MoodEngine.PALETTES.forEach((pal) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'palette-option';
+      if (pal.colors[0].toLowerCase() === activeAccent.toLowerCase()) {
+        btn.classList.add('active');
+      }
+      btn.innerHTML = `
+        <div class="palette-option-bar">
+          ${pal.colors.map((c) => `<span style="background:${c}"></span>`).join('')}
+        </div>
+        <div class="palette-option-name">${pal.name}</div>
+        <div class="palette-option-desc">${pal.desc}</div>
+      `;
+      btn.addEventListener('click', () => {
+        currentBlueprint = {
+          ...currentBlueprint,
+          palette: {
+            bg: pal.bg,
+            bg2: pal.bg2,
+            colors: [...pal.colors],
+            accent: pal.accent,
+          },
+        };
+        canvasEngine.setPalette(currentBlueprint.palette);
+        updateOverlayAndPalette(currentBlueprint, currentStyle);
+        renderPaletteGrid();
+        showToast(`已切换配色：${pal.name}（${pal.desc}）`);
+      });
+      paletteGrid.appendChild(btn);
+    });
+  }
+
+  function togglePalettePopover(forceState) {
+    const willOpen = typeof forceState === 'boolean'
+      ? forceState
+      : !palettePopover.classList.contains('open');
+    if (willOpen) renderPaletteGrid();
+    palettePopover.classList.toggle('open', willOpen);
+    palettePopover.setAttribute('aria-hidden', String(!willOpen));
+    paletteToggleBtn.classList.toggle('active-state', willOpen);
+    paletteToggleBtn.setAttribute('aria-expanded', String(willOpen));
+  }
+
   function closeAllPanels() {
     closeOverlayPanel(galleryDrawer);
     closeOverlayPanel(settingsModal);
     closeOverlayPanel(exportModal);
+    togglePalettePopover(false);
   }
 
   // Event Wiring
@@ -351,6 +408,25 @@ window.MoodCanvas = window.MoodCanvas || {};
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleGenerate();
+    }
+  });
+
+  paletteToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePalettePopover();
+  });
+
+  paletteWidget.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePalettePopover();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (palettePopover.classList.contains('open') &&
+        !palettePopover.contains(e.target) &&
+        !paletteToggleBtn.contains(e.target) &&
+        !paletteWidget.contains(e.target)) {
+      togglePalettePopover(false);
     }
   });
 
@@ -464,6 +540,8 @@ window.MoodCanvas = window.MoodCanvas || {};
     } else if (e.key.toLowerCase() === 'c') {
       canvasEngine.clearSimulation();
       showToast('画布已清空');
+    } else if (e.key.toLowerCase() === 'p') {
+      togglePalettePopover();
     }
   });
 

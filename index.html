@@ -36,24 +36,46 @@
       </div>
     </div>
 
-    <!-- Style Switcher Pills -->
+    <!-- Style Switcher Pills (6 GPU Optical Worlds) -->
     <nav class="style-switcher" aria-label="光影质感切换">
-      <button class="style-btn active" data-style="biolum" title="暗夜流光 · 克制荧光">
+      <button class="style-btn active" data-style="biolum" title="暗夜流光 · 生物荧光微粒">
         <span class="style-dot biolum-dot"></span>
         <span>暗夜流光</span>
       </button>
-      <button class="style-btn" data-style="silk" title="液态丝绸 · 立体绸光">
+      <button class="style-btn" data-style="silk" title="液态丝绸 · 3D 缎面褶皱">
         <span class="style-dot silk-dot"></span>
         <span>液态丝绸</span>
       </button>
-      <button class="style-btn" data-style="mist" title="极光雾境 · 光雾升腾">
+      <button class="style-btn" data-style="mist" title="极光雾境 · 星空光帘">
         <span class="style-dot mist-dot"></span>
         <span>极光雾境</span>
+      </button>
+      <button class="style-btn" data-style="prism" title="琉璃虹彩 · 曜石液态棱镜">
+        <span class="style-dot prism-dot"></span>
+        <span>琉璃虹彩</span>
+      </button>
+      <button class="style-btn" data-style="water" title="墨影水波 · 焦散月池">
+        <span class="style-dot water-dot"></span>
+        <span>墨影水波</span>
+      </button>
+      <button class="style-btn" data-style="ember" title="星尘余烬 · 流体星火">
+        <span class="style-dot ember-dot"></span>
+        <span>星尘余烬</span>
       </button>
     </nav>
 
     <!-- Action Controls -->
     <div class="top-actions">
+      <button id="paletteToggleBtn" class="icon-btn" title="切换 12 套电影配色盘 (P)" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9"/>
+          <circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+        <span class="btn-label">配色</span>
+      </button>
       <button id="audioToggleBtn" class="icon-btn" title="开启/关闭情绪环境音 (M)" aria-pressed="false">
         <svg class="icon icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M11 5L6 9H2v6h4l5 4V5z"/>
@@ -116,10 +138,19 @@
     退出沉浸模式
   </button>
 
-  <!-- Palette Preview Strip (bottom left) -->
-  <div id="paletteWidget" class="palette-widget hud-element" title="当前情绪色谱">
+  <!-- Palette Preview Strip (bottom left, clickable to open palette panel) -->
+  <button type="button" id="paletteWidget" class="palette-widget hud-element" title="点击切换 12 套电影配色盘 (P)">
     <div id="paletteSwatches" class="palette-swatches"></div>
     <span id="paletteMeta" class="palette-meta">暗夜流光 · 静谧</span>
+  </button>
+
+  <!-- Floating 12-Palette Cinema Swatch Popover -->
+  <div id="palettePopover" class="palette-popover hud-element" aria-hidden="true">
+    <div class="popover-header">
+      <span class="popover-title">电影配色盘</span>
+      <span class="popover-sub">12 套低饱和调色 · 可与任意光效混搭</span>
+    </div>
+    <div id="paletteGrid" class="palette-grid"></div>
   </div>
 
   <!-- Bottom Floating Input Dock -->
