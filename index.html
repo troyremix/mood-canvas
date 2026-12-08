@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>心象 · MoodCanvas — 情绪动态画布</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-dark" data-style="biolum">
+  <!-- Full-bleed WebGL Fluid Light Canvas -->
+  <canvas id="artCanvas" aria-label="情绪流体光影画布"></canvas>
+
+  <!-- Minimal Poetic Overlay -->
+  <div id="poemOverlay" class="poem-overlay">
+    <div class="poem-meta">
+      <span id="overlayMoodTag" class="mood-pill">静谧 · 幽蓝</span>
+      <span id="overlaySourceBadge" class="source-badge">本地语义引擎</span>
+    </div>
+    <h1 id="overlayTitle" class="artwork-title">暗夜流光</h1>
+    <p id="overlayPoem" class="artwork-poem">在深邃的夜色里轻轻划过，光便如丝绸与潮汐般缓缓舒展。</p>
+    <p id="overlayInsight" class="artwork-insight">滑动即可拨动流体光雾，轻点任意处激起一圈克制的荧光涟漪。</p>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-bar hud-element">
+    <div class="brand">
+      <span class="brand-seal" aria-hidden="true">象</span>
+      <div class="brand-text">
+        <span class="brand-name">心象</span>
+        <span class="brand-sub">MOOD CANVAS</span>
+      </div>
+    </div>
+
+    <!-- Style Switcher Pills -->
+    <nav class="style-switcher" aria-label="光影质感切换">
+      <button class="style-btn active" data-style="biolum" title="暗夜流光 · 克制荧光">
+        <span class="style-dot biolum-dot"></span>
+        <span>暗夜流光</span>
+      </button>
+      <button class="style-btn" data-style="silk" title="液态丝绸 · 立体绸光">
+        <span class="style-dot silk-dot"></span>
+        <span>液态丝绸</span>
+      </button>
+      <button class="style-btn" data-style="mist" title="极光雾境 · 光雾升腾">
+        <span class="style-dot mist-dot"></span>
+        <span>极光雾境</span>
+      </button>
+    </nav>
+
+    <!-- Action Controls -->
+    <div class="top-actions">
+      <button id="audioToggleBtn" class="icon-btn" title="开启/关闭情绪环境音 (M)" aria-pressed="false">
+        <svg class="icon icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+        <svg class="icon icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <span class="btn-label">环境音</span>
+      </button>
+
+      <button id="saveGalleryBtn" class="icon-btn" title="收藏到情绪画廊">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="btn-label">收藏</span>
+      </button>
+
+      <button id="exportBtn" class="icon-btn" title="导出高清壁纸 / 情绪明信片">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span class="btn-label">导出</span>
+      </button>
+
+      <button id="galleryBtn" class="icon-btn" title="打开情绪画廊">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span class="btn-label">画廊</span>
+        <span id="galleryCount" class="count-badge">0</span>
+      </button>
+
+      <button id="settingsBtn" class="icon-btn" title="AI 接口与参数设置">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+      <button id="zenBtn" class="icon-btn" title="沉浸模式 (H)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Zen Exit Button -->
+  <button id="exitZenBtn" class="exit-zen-btn" title="退出沉浸模式 (H / Esc)">
+    退出沉浸模式
+  </button>
+
+  <!-- Palette Preview Strip (bottom left) -->
+  <div id="paletteWidget" class="palette-widget hud-element" title="当前情绪色谱">
+    <div id="paletteSwatches" class="palette-swatches"></div>
+    <span id="paletteMeta" class="palette-meta">暗夜流光 · 静谧</span>
+  </div>
+
+  <!-- Bottom Floating Input Dock -->
+  <section class="input-dock hud-element" aria-label="情绪输入区">
+    <div class="preset-row" id="presetRow">
+      <!-- Populated by app.js -->
+    </div>
+    <form id="moodForm" class="input-bar">
+      <textarea
+        id="moodInput"
+        rows="1"
+        maxlength="400"
+        placeholder="写下此刻的心情、一句诗，或昨晚的一场梦…"
+        aria-label="输入情绪文字"
+      ></textarea>
+      <div class="input-actions">
+        <label class="auto-style-toggle" title="由情绪自动选择最契合的画风">
+          <input type="checkbox" id="autoStyleCheck" checked />
+          <span>自动画风</span>
+        </label>
+        <button type="submit" id="generateBtn" class="generate-btn">
+          <span class="btn-text">绘成心象</span>
+          <span class="btn-spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Gallery Slide-over Drawer -->
+  <aside id="galleryDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close="galleryDrawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2>情绪画廊</h2>
+          <p class="drawer-sub">每一帧流动的色彩，都是你留下的时间切片</p>
+        </div>
+        <button class="close-btn" data-close="galleryDrawer" aria-label="关闭画廊">&times;</button>
+      </div>
+      <div id="galleryList" class="gallery-grid">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </aside>
+
+  <!-- Settings Modal (API & Audio) -->
+  <div id="settingsModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>AI 解析与画布设置</h2>
+          <p class="modal-sub">默认开箱即用；填入 API Key 可解锁大模型深度诗意解析</p>
+        </div>
+        <button class="close-btn" data-close="settingsModal" aria-label="关闭设置">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="aiProviderSelect">情绪解析引擎</label>
+          <select id="aiProviderSelect">
+            <option value="local">内置本地语义引擎（免配置 · 离线秒出）</option>
+            <option value="gemini">Google Gemini API（支持自填 Key）</option>
+            <option value="openai">OpenAI 兼容接口（OpenAI / DeepSeek / Moonshot / Ollama）</option>
+          </select>
+        </div>
+
+        <div id="apiConfigFields" class="api-fields hidden">
+          <div class="form-group">
+            <label for="apiKeyInput">API Key（仅保存在本地浏览器）</label>
+            <input type="password" id="apiKeyInput" placeholder="填入你的 API Key" autocomplete="off" />
+          </div>
+          <div class="form-group" id="baseUrlGroup">
+            <label for="apiBaseUrlInput">接口地址 (Base URL)</label>
+            <input type="url" id="apiBaseUrlInput" placeholder="https://api.openai.com/v1" />
+          </div>
+          <div class="form-group">
+            <label for="apiModelInput">模型名称</label>
+            <input type="text" id="apiModelInput" placeholder="gemini-2.5-flash" />
+          </div>
+          <p class="field-hint">提示：若接口请求失败或跨域受限，系统会自动优雅回退到本地语义引擎，不会打断体验。</p>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="form-group inline-group">
+          <label for="volumeSlider">环境音音量</label>
+          <input type="range" id="volumeSlider" min="0" max="100" value="55" />
+          <span id="volumeValue" class="range-value">55%</span>
+        </div>
+
+        <div class="form-group inline-group">
+          <label for="showOverlayCheck">画布显示诗意题词</label>
+          <input type="checkbox" id="showOverlayCheck" checked />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" data-close="settingsModal">取消</button>
+        <button type="button" id="saveSettingsBtn" class="primary-btn">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close="exportModal"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2>导出作品</h2>
+          <p class="modal-sub">将此刻流动的情绪定格为高清壁纸或情绪明信片</p>
+        </div>
+        <button class="close-btn" data-close="exportModal" aria-label="关闭导出">&times;</button>
+      </div>
+      <div class="modal-body export-body">
+        <div class="export-preview-wrap">
+          <img id="exportPreviewImg" alt="导出预览" />
+        </div>
+        <div class="export-options">
+          <div class="mode-tabs">
+            <button type="button" class="mode-tab active" data-export-mode="postcard">情绪明信片</button>
+            <button type="button" class="mode-tab" data-export-mode="wallpaper">纯净高清壁纸</button>
+          </div>
+          <div id="postcardOptions" class="postcard-options">
+            <label class="checkbox-row">
+              <input type="checkbox" id="exportIncludeText" checked />
+              <span>附带我的原始文字片段</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="exportIncludeDate" checked />
+              <span>显示日期与「心象」印章</span>
+            </label>
+          </div>
+          <button type="button" id="downloadPngBtn" class="primary-btn full-width">
+            下载高清 PNG
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modular Scripts (zero-build, works on localhost & file://) -->
+  <script src="js/noise.js"></script>
+  <script src="js/moodEngine.js"></script>
+  <script src="js/audioEngine.js"></script>
+  <script src="js/fluidEngine.js"></script>
+  <script src="js/exportEngine.js"></script>
+  <script src="js/galleryStore.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
